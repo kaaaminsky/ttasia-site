@@ -83,6 +83,8 @@ a[href]:active,button:active{opacity:.65}
 .bar{position:absolute;z-index:3;left:0;right:0;bottom:0;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:baseline;gap:8px 24px;padding:0 32px 20px;font-size:13px;font-weight:500;text-transform:uppercase}
 .bar>:last-child{justify-self:end}
 .adr,.soc{display:inline-flex;align-items:center;gap:7px}
+/* the sister places, TT Bistro and TT Cuts, next to Instagram; on a phone they have a line of their own */
+.sis{display:inline-flex;align-items:center;gap:20px;margin-inline-end:13px}
 .m{display:none}
 html.poster .hdr,html.poster .uin,html.poster .bar{display:none}
 html.poster .fit{--top:0px;--free:0px}
@@ -108,7 +110,8 @@ html.poster,html.poster body{background:transparent}
 .bar{order:4;position:static;grid-template-columns:minmax(0,1fr);justify-items:center;gap:6px;padding:0 16px;text-align:center}
 .bar>:last-child{justify-self:center}
 .m{display:inline-flex}
-.soc{gap:20px}
+.soc{flex-wrap:wrap;justify-content:center;gap:4px 20px}
+.sis{flex-basis:100%;justify-content:center;margin:0}
 .pp{margin:-14px -15px}
 /* the same strip with its steel rails, kept as an option (class "rails" on the page) */
 html.rails .stage{overflow:visible;background:linear-gradient(to bottom,transparent 15.27%,#29292B 15.27%,#29292B 82.95%,transparent 82.95%)}
@@ -232,7 +235,7 @@ html.kbd .menu button:focus-visible{outline:2px solid currentColor;outline-offse
 <footer class="bar">
 <span data-t="delivery">Доставка ежедневно 12:00–24:00</span>
 <a class="adr" href="https://www.google.com/maps/place/TT+Asia/@44.8278445,20.4562717,17z/data=!3m1!4b1!4m6!3m5!1s0x475a657b8f62f467:0x6e6296ae68e8e9d6!8m2!3d44.8278407!4d20.4588466!16s%2Fg%2F11vf9bgztb"><span data-t="address">Браче Барух 24, Белград</span><svg class="m" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 8L8 2M3.5 2H8v4.5" fill="none" stroke="currentColor" stroke-width="1.4"></path></svg></a>
-<span class="soc"><a href="https://www.instagram.com/tt__asia/">Instagram</a><button class="lang m" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Язык" data-ta="lang"><span class="lc" aria-hidden="true">RU</span></button><span class="m" id="mctl"></span></span>
+<span class="soc"><span class="sis"><a href="https://claude.ai/artifact/GGGFJfsvVGyDT3LSziENA8">TT Bistro</a><a href="https://www.cutsbelgrade.com/">TT Cuts</a></span><a href="https://www.instagram.com/tt__asia/">Instagram</a><button class="lang m" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Язык" data-ta="lang"><span class="lc" aria-hidden="true">RU</span></button><span class="m" id="mctl"></span></span>
 </footer>
 </div>
 </main>
