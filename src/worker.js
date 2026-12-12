@@ -39,25 +39,8 @@ export default {
     if (url.pathname.startsWith('/api/')) return new Response(null, { status: 404 });
     return env.ASSETS.fetch(request);
   },
-
-  // the evening summary. Cron times are in UTC, so two are set (20:00 and 21:00): one of them is 22:00 in Belgrade,
-  // summer and winter alike, and only that one sends
-  async scheduled(event, env) {
-    if (!env.STATS) return;
-    if (belgrade(event.scheduledTime, { hour: 'numeric' }).hour !== '22' && !env.STATS_ANY_HOUR) return;
-    const box = stats(env);
-    const report = await box.report(event.scheduledTime);
-    if (!report) return;
-    const sent = await telegram(env, 'sendMessage', {
-      chat_id: env.TELEGRAM_CHAT_ID,
-      text: report.text,
-      parse_mode: 'HTML',
-      link_preview_options: { is_disabled: true },
-    });
-    // a summary that did not arrive is not lost: the next one covers its hours too
-    if (sent) await box.commit(event.scheduledTime, report.totals);
-    else console.error('stats: the summary did not reach Telegram, the next one will cover this period too');
-  },
+  // The evening summary has no cron trigger: the free plan allows five per account, and the other sites have taken
+  // them. The counter (Stats, below) sets itself an alarm for 22:00 Belgrade time and sends the summary when it rings.
 };
 
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
@@ -283,7 +266,52 @@ export class Stats extends DurableObject {
     return hex(new Uint8Array(digest).slice(0, 8));
   }
 
+  // ---- the evening alarm: set with the first opening of the page, then each summary sets the next one ----
+
+  // the next 22:00 in Belgrade, at least a minute away (Belgrade is a whole number of hours off UTC, summer and winter,
+  // so 22:00 there always falls on a full hour). STATS_EVERY, in seconds, is for testing on a computer only
+  next(now) {
+    if (this.env.STATS_EVERY) return now + Number(this.env.STATS_EVERY) * 1000;
+    let t = Math.ceil((now + 60e3) / 3600e3) * 3600e3;
+    for (let i = 0; i < 48 && belgrade(t, { hour: 'numeric' }).hour !== '22'; i++) t += 3600e3;
+    return t;
+  }
+
+  async plan() {
+    await this.ctx.storage.setAlarm(this.next(Date.now()));
+  }
+
+  async ensure() {
+    if (this.planned) return;
+    this.planned = true;
+    if ((await this.ctx.storage.getAlarm()) === null) await this.plan();
+  }
+
+  async alarm() {
+    try {
+      await this.evening(Date.now());
+    } catch (err) {
+      console.error(`stats: the summary failed: ${err}`);
+    }
+    await this.plan();
+  }
+
+  async evening(now) {
+    const report = this.report(now);
+    if (!report) return;
+    const sent = await telegram(this.env, 'sendMessage', {
+      chat_id: this.env.TELEGRAM_CHAT_ID,
+      text: report.text,
+      parse_mode: 'HTML',
+      link_preview_options: { is_disabled: true },
+    });
+    // a summary that did not arrive is not lost: the next one covers its hours too
+    if (sent) this.commit(now, report.totals);
+    else console.error('stats: the summary did not reach Telegram, the next one will cover this period too');
+  }
+
   async hit(h) {
+    await this.ensure();
     const visitor = await this.visitor(h.ip, h.ua);
     const now = Date.now();
     const since = this.since(now);
