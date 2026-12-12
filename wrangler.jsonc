@@ -17,14 +17,20 @@
     "run_worker_first": true
   },
 
+  // the domain and its www, both on this worker (Custom Domains); www is sent on to the domain itself
+  "routes": [
+    { "pattern": "ttasia.rs", "custom_domain": true },
+    { "pattern": "www.ttasia.rs", "custom_domain": true }
+  ],
+
   // the visitor count and the evening summary (see Stats in src/worker.js). No cron triggers: the free plan allows five
   // per account and the other sites use them; the counter sets itself an alarm for 22:00 Belgrade time instead
   "durable_objects": { "bindings": [{ "name": "STATS", "class_name": "Stats" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Stats"] }],
   "triggers": { "crons": [] },
 
-  // the worker's own address (ttasia-site.kaaaminsky.workers.dev) stays on for checking; no preview addresses for branches
-  "workers_dev": true,
+  // the site lives on its own domain only: no second copy at ttasia-site.kaaaminsky.workers.dev, no preview addresses
+  "workers_dev": false,
   "preview_urls": false,
 
   // variables set in the dashboard stay through each new deploy
