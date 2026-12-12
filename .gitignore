@@ -1,0 +1,4 @@
+# secrets for a local test of the worker (wrangler dev) and its working files: never in the repository
+.dev.vars
+.wrangler/
+node_modules/

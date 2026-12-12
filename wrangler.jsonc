@@ -1,0 +1,30 @@
+// TT Asia — ttasia.rs on Cloudflare Workers.
+// The site's files are this repository's root, less what .assetsignore leaves out; src/worker.js counts the visitors and
+// sends the evening summary to Telegram. The bot's token and the group's number are not here: they are secrets of the
+// worker, set in the Cloudflare dashboard (Workers & Pages → ttasia → Settings → Variables and Secrets):
+// TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID.
+{
+  "name": "ttasia",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-11-01",
+
+  // the site's files; every request passes through the worker first, for the one address (https, no www) and /api/
+  "assets": {
+    "directory": "./",
+    "binding": "ASSETS",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page",
+    "run_worker_first": true
+  },
+
+  // the visitor count and the evening summary (see Stats in src/worker.js): one store for the counts, and the evening
+  // schedule. Cron times are UTC: 20:00 and 21:00, of which one is 22:00 in Belgrade and only that one sends
+  "durable_objects": { "bindings": [{ "name": "STATS", "class_name": "Stats" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Stats"] }],
+  "triggers": { "crons": ["0 20 * * *", "0 21 * * *"] },
+
+  // variables set in the dashboard stay through each new deploy
+  "keep_vars": true,
+
+  "observability": { "enabled": true }
+}

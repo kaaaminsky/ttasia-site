@@ -1,0 +1,15 @@
+# Files in this repository that are not the site: Cloudflare does not serve them.
+src
+wrangler.jsonc
+.assetsignore
+.gitignore
+.git
+.github
+.wrangler
+node_modules
+.dev.vars
+*.md
+package.json
+package-lock.json
+CNAME
+.nojekyll

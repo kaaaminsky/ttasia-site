@@ -573,5 +573,74 @@ html.kbd .menu button:focus-visible{outline:2px solid currentColor;outline-offse
   setLang(guess(), false);
 })();
 </script>
+<script>
+/* Visitor count for ttasia.rs, without cookies (the server side is src/worker.js in the site's repository): /api/hit as the
+   page opens, /api/seen while it is read — the seconds it is looked at, and whether the menu was opened and «Заказать
+   доставку», «Как добраться» or Instagram tapped. Counts only on ttasia.rs itself (and on localhost:8787, wrangler dev,
+   for tests). The team's own devices: open the site once with ?notrack; ?track brings counting back. */
+(function () {
+  var host = location.host;
+  if (host !== 'ttasia.rs' && host !== 'localhost:8787') return;
+  var q = location.search, k = 'tta-notrack', off = false;
+  try {
+    if (/[?&]notrack(?:[=&]|$)/.test(q)) localStorage.setItem(k, '1');
+    if (/[?&]track(?:[=&]|$)/.test(q)) localStorage.removeItem(k);
+    off = !!localStorage.getItem(k);
+  } catch (e) {}
+  if (off || navigator.webdriver) return;
+  function tag(name) {
+    var m = q.match(new RegExp('[?&]' + name + '=([^&#]*)'));
+    try { return m ? decodeURIComponent(m[1].replace(/\+/g, ' ')) : ''; } catch (e) { return ''; }
+  }
+  function post(path, data) {
+    var d = JSON.stringify(data);
+    try {
+      if (navigator.sendBeacon && navigator.sendBeacon(path, new Blob([d], { type: 'application/json' }))) return;
+      fetch(path, { method: 'POST', body: d, keepalive: true, headers: { 'Content-Type': 'application/json' } });
+    } catch (e) {}
+  }
+  function lang() { return document.documentElement.lang || ''; }
+  var id = '';
+  try {
+    var bytes = crypto.getRandomValues(new Uint8Array(8));
+    for (var i = 0; i < 8; i++) id += (bytes[i] + 256).toString(16).slice(1);
+  } catch (e) { id = ''; }
+  post('/api/hit', { p: location.pathname, l: lang(), r: document.referrer, s: tag('utm_source'), m: tag('utm_medium'),
+    c: tag('utm_content'), g: /[?&](gclid|gbraid|wbraid)=/.test(q) ? 1 : 0, v: id });
+  if (!id) return;
+  var secs = 0, did = 0, told = '', sent = 0, moved = Date.now(), marks = [5, 10, 30, 60, 120, 300, 600, 1200];
+  function tell() {
+    var now = [secs, did, lang()].join('.');
+    if (now === told || sent >= 40) return;
+    told = now; sent++;
+    post('/api/seen', { v: id, t: secs, a: did, l: lang() });
+  }
+  function done(bit) { if (!(did & bit)) { did |= bit; tell(); } }
+  // seconds count only while the tab is on screen and the person did something within the last minute
+  setInterval(function () {
+    if (document.visibilityState === 'hidden' || Date.now() - moved > 60000) return;
+    secs++;
+    if (secs === marks[0]) { marks.shift(); tell(); }
+  }, 1000);
+  ['scroll', 'resize', 'touchstart', 'pointerdown', 'keydown', 'mousemove'].forEach(function (name) {
+    addEventListener(name, function () { moved = Date.now(); }, { passive: true });
+  });
+  // 1 — the menu: its window opening, whichever button opened it
+  var menu = document.getElementById('menu');
+  if (menu && window.MutationObserver) {
+    new MutationObserver(function () { if (menu.open) done(1); }).observe(menu, { attributes: true, attributeFilter: ['open'] });
+  }
+  // 2 — «Заказать доставку» (the Wolt Storefront), 4 — «Как добраться» (Google Maps), 8 — Instagram
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest && e.target.closest('a[href]'), h = a ? a.getAttribute('href') || '' : '';
+    var bit = /order\.site|wolt\.com/.test(h) ? 2
+      : /google\.[a-z.]+\/maps|maps\.app\.goo\.gl|goo\.gl\/maps|maps\.google\./.test(h) ? 4
+      : /instagram\.com/.test(h) ? 8 : 0;
+    if (bit) done(bit);
+  }, true);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') tell(); });
+  addEventListener('pagehide', function () { tell(); });
+})();
+</script>
 </body>
 </html>
